@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Red Team</title>
+<style>
+:root{--r:16px;--CRITICAL:#ff3b6b;--HIGH:#ff8a3d;--MEDIUM:#f7c948;--LOW:#3ab7f5;--INFO:#8b93a7;--ok:#2fd18b;--accent:#ff4d5e;--accent2:#ff8a3d}
+[data-theme=dark]{--bg:#07090f;--bg2:#0c0f18;--panel:rgba(22,26,38,.72);--solid:#141824;--line:rgba(255,255,255,.07);--text:#eef0f6;--mute:#8d95aa;--hover:rgba(255,255,255,.04)}
+[data-theme=light]{--bg:#f3f5fb;--bg2:#e9ecf6;--panel:rgba(255,255,255,.85);--solid:#fff;--line:rgba(15,20,40,.08);--text:#121520;--mute:#5f6780;--hover:rgba(15,20,40,.035)}
+*{box-sizing:border-box}html,body{height:100%}
+body{margin:0;font:14px/1.5 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--text);background:
+radial-gradient(900px 500px at 85% -10%,rgba(255,77,94,.16),transparent 60%),radial-gradient(700px 400px at -10% 110%,rgba(255,138,61,.10),transparent 60%),var(--bg);background-attachment:fixed;display:flex;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+/* sidebar */
+aside{width:236px;flex:none;height:100vh;position:sticky;top:0;padding:22px 14px;border-right:1px solid var(--line);background:var(--bg2);display:flex;flex-direction:column;gap:4px}
+.brand{display:flex;align-items:center;gap:10px;padding:4px 10px 22px;font-weight:700;font-size:16px;letter-spacing:-.01em}
+.logo{width:32px;height:32px;border-radius:10px;background:linear-gradient(135deg,var(--accent),var(--accent2));display:grid;place-items:center;box-shadow:0 6px 20px rgba(255,77,94,.4)}
+.nav{display:flex;align-items:center;gap:11px;padding:10px 12px;border-radius:11px;border:0;background:none;text-align:left;color:var(--mute);font-weight:500;width:100%}
+.nav:hover{background:var(--hover);color:var(--text)}.nav.on{background:linear-gradient(90deg,rgba(255,77,94,.18),rgba(255,77,94,.04));color:var(--text)}
+.nav .c{margin-left:auto;font-size:11px;padding:1px 8px;border-radius:99px;background:var(--line)}
+.nav svg{width:18px;height:18px;flex:none}
+.side-foot{margin-top:auto;padding:12px;font-size:12px;color:var(--mute);border-top:1px solid var(--line)}
+/* main */
+main{flex:1;min-width:0;padding:26px 32px 60px;max-width:1400px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:24px}
+h1{margin:0;font-size:26px;letter-spacing:-.03em}.sub{color:var(--mute);font-size:13px}
+.actions{display:flex;gap:8px}
+.btn{display:inline-flex;align-items:center;gap:7px;padding:9px 14px;border-radius:11px;border:1px solid var(--line);background:var(--panel);backdrop-filter:blur(12px);font-weight:500;font-size:13px}
+.btn:hover{border-color:var(--accent)}.btn.primary{background:linear-gradient(135deg,var(--accent),var(--accent2));border:0;color:#fff}
+.card{background:var(--panel);backdrop-filter:blur(14px);border:1px solid var(--line);border-radius:var(--r);padding:20px;box-shadow:0 1px 0 rgba(255,255,255,.03) inset,0 10px 30px rgba(0,0,0,.12)}
+.card h3{margin:0 0 16px;font-size:13px;font-weight:600;color:var(--mute);display:flex;justify-content:space-between;align-items:center}
+.grid{display:grid;gap:16px}.mb{margin-bottom:16px}
+.hero{grid-template-columns:minmax(260px,330px) 1fr}
+.kpis{grid-template-columns:repeat(5,1fr)}
+.two{grid-template-columns:1fr 1fr}.three{grid-template-columns:1.1fr 1fr 1fr}
+@media(max-width:1100px){.hero,.two,.three{grid-template-columns:1fr}.kpis{grid-template-columns:repeat(2,1fr)}aside{display:none}main{padding:20px}}
+/* score */
+.score{display:flex;align-items:center;gap:22px}
+.gauge{position:relative;width:132px;height:132px;flex:none}.gauge svg{transform:rotate(-90deg)}
+.gauge .v{position:absolute;inset:0;display:grid;place-items:center;text-align:center}
+.grade{font-size:40px;font-weight:800;letter-spacing:-.04em;line-height:1}.score p{margin:6px 0 0;color:var(--mute);font-size:13px}
+.verdict{font-size:18px;font-weight:700;letter-spacing:-.02em}
+/* kpi */
+.kpi{position:relative;overflow:hidden;cursor:pointer;border:1px solid var(--line);transition:.15s;padding:16px 18px}
+.kpi:hover{transform:translateY(-2px);border-color:var(--c)}
+.kpi:after{content:"";position:absolute;right:-30px;top:-30px;width:90px;height:90px;border-radius:50%;background:var(--c);opacity:.12;filter:blur(6px)}
+.kpi .l{display:flex;align-items:center;gap:7px;font-size:12px;font-weight:600;color:var(--mute);letter-spacing:.04em}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--c);box-shadow:0 0 10px var(--c)}
+.kpi .n{font-size:34px;font-weight:750;letter-spacing:-.04em;margin-top:4px}
+.kpi .p{font-size:12px;color:var(--mute)}
+/* charts */
+.donut-wrap{display:flex;align-items:center;gap:22px}
+.donut-wrap svg path{transition:opacity .15s;cursor:pointer}.donut-wrap svg path:hover{opacity:.8}
+.legend{display:grid;gap:7px;font-size:13px;flex:1}.legend div{display:flex;align-items:center;gap:8px}.legend b{margin-left:auto}
+.hbar{display:grid;grid-template-columns:minmax(120px,170px) 1fr 38px;gap:12px;align-items:center;margin:11px 0;font-size:13px}
+.hbar .t{height:9px;border-radius:9px;background:var(--line);overflow:hidden}.hbar .t div{height:100%;display:flex;border-radius:9px;overflow:hidden}
+.hbar .t span{height:100%}.hbar b{text-align:right}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px}
+.files div{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--line);font-size:13px;cursor:pointer}
+.files div:hover .mono{color:var(--accent)}.files .mono{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pill{display:inline-flex;align-items:center;gap:5px;padding:2px 9px;border-radius:99px;font-size:11px;font-weight:700;letter-spacing:.03em;color:var(--c);background:color-mix(in srgb,var(--c) 15%,transparent);border:1px solid color-mix(in srgb,var(--c) 35%,transparent);white-space:nowrap}
+.tag{display:inline-block;padding:2px 8px;border-radius:7px;font-size:11px;background:var(--line);color:var(--mute);white-space:nowrap}
+/* findings */
+.toolbar{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px;align-items:center}
+.search{flex:1;min-width:240px;position:relative}.search svg{position:absolute;left:12px;top:50%;transform:translateY(-50%);width:16px;color:var(--mute)}
+input,select{background:var(--solid);color:var(--text);border:1px solid var(--line);border-radius:11px;padding:10px 12px;font:inherit;font-size:13px}
+.search input{width:100%;padding-left:36px}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{padding:6px 12px;border-radius:99px;border:1px solid var(--line);background:var(--solid);font-size:12px;font-weight:600;display:flex;align-items:center;gap:6px}
+.chip.on{border-color:var(--c);background:color-mix(in srgb,var(--c) 14%,var(--solid))}
+table{width:100%;border-collapse:separate;border-spacing:0}
+th{position:sticky;top:0;text-align:left;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--mute);font-weight:600;padding:10px 12px;border-bottom:1px solid var(--line);background:var(--solid);cursor:pointer;user-select:none}
+td{padding:12px;border-bottom:1px solid var(--line);vertical-align:top}
+tbody tr{cursor:pointer;transition:background .1s}tbody tr:hover{background:var(--hover)}tbody tr.sel{background:rgba(139,124,255,.1)}
+td .ttl{font-weight:600}td .ds{color:var(--mute);font-size:13px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.tbl{max-height:68vh;overflow:auto;border-radius:12px;border:1px solid var(--line)}
+.empty{text-align:center;padding:56px;color:var(--mute)}
+/* drawer */
+.drawer{position:fixed;top:0;right:0;height:100vh;width:min(520px,100vw);background:var(--solid);border-left:1px solid var(--line);box-shadow:-20px 0 60px rgba(0,0,0,.35);transform:translateX(105%);transition:transform .22s ease;z-index:20;display:flex;flex-direction:column}
+.drawer.open{transform:none}
+.dh{padding:22px 24px;border-bottom:1px solid var(--line);display:flex;gap:12px;align-items:flex-start}
+.dh h2{margin:8px 0 0;font-size:18px;letter-spacing:-.02em}
+.db{padding:22px 24px;overflow:auto;display:grid;gap:18px;align-content:start}
+.db label{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--mute);font-weight:600;display:block;margin-bottom:6px}
+pre{margin:0;white-space:pre-wrap;word-break:break-word;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:12px;font-size:12px}
+.ai{padding:12px 14px;border-radius:10px;background:color-mix(in srgb,var(--accent) 10%,transparent);border:1px solid color-mix(in srgb,var(--accent) 30%,transparent)}
+.ai p{margin:0 0 8px}.ai p:last-child{margin:0}
+.fix{padding:12px 14px;border-radius:10px;background:color-mix(in srgb,var(--ok) 10%,transparent);border:1px solid color-mix(in srgb,var(--ok) 30%,transparent)}
+.x{margin-left:auto;border:0;background:var(--line);border-radius:9px;width:32px;height:32px;flex:none}
+.scrim{position:fixed;inset:0;background:rgba(0,0,0,.35);opacity:0;pointer-events:none;transition:.2s;z-index:10}.scrim.open{opacity:1;pointer-events:auto}
+a{color:var(--accent)}
+/* scanners */
+.scan{display:flex;gap:14px;align-items:flex-start}
+.sicon{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;font-weight:800;flex:none;color:#fff}
+.st{font-size:12px;margin-top:4px;word-break:break-all}
+.view{display:none;animation:in .25s ease}.view.on{display:block}
+@keyframes in{from{transform:translateY(6px)}to{transform:none}}
+.probe-row{display:grid;grid-template-columns:minmax(180px,300px) 1fr 80px 70px;gap:14px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line);font-size:13px}
+.lockout{display:grid;place-items:center;text-align:center;padding:60px 20px;color:var(--mute)}
+.lockout code{display:block;margin-top:12px;color:var(--text)}
+</style>
+</head>
+<body>
+<aside>
+  <div class="brand"><div class="logo"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 1v5M12 18v5M1 12h5M18 12h5"/></svg></div><div>Red Team<div class="sub" style="font-weight:500;font-size:11px">War Room · security</div></div></div>
+  <button class="nav on" data-v="overview"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="2"/><rect x="14" y="3" width="7" height="5" rx="2"/><rect x="14" y="12" width="7" height="9" rx="2"/><rect x="3" y="16" width="7" height="5" rx="2"/></svg>Overview</button>
+  <button class="nav" data-v="llm"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M9 9h6v6H9zM9 1v3m6-3v3M9 20v3m6-3v3M20 9h3m-3 5h3M1 9h3m-3 5h3"/></svg>LLM · garak<span class="c" id="nLlm"></span></button>
+  <button class="nav" data-v="findings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 9v4m0 4h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/></svg>Findings<span class="c" id="nFind"></span></button>
+  <button class="nav" data-v="deps"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m7.5 4.3 9 5.2M21 16V8a2 2 0 0 0-1-1.7l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.7l7 4a2 2 0 0 0 2 0l7-4a2 2 0 0 0 1-1.7Z"/><path d="M3.3 7 12 12l8.7-5M12 22V12"/></svg>Dependencies<span class="c" id="nDep"></span></button>
+  <button class="nav" data-v="bench" id="navBench" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 3h6M10 3v6L4.5 19a1.5 1.5 0 0 0 1.3 2h12.4a1.5 1.5 0 0 0 1.3-2L14 9V3"/><path d="M7 15h10"/></svg>CVE test<span class="c" id="nBench"></span></button>
+  <button class="nav" data-v="scanners"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>Scanners</button>
+  <div class="side-foot"><div id="footTarget" class="mono" style="word-break:break-all"></div><div id="footTime" style="margin-top:4px"></div></div>
+</aside>
+
+<main>
+  <div class="top">
+    <div><h1 id="title">Overview</h1><div class="sub" id="meta"></div></div>
+    <div class="actions">
+      <button class="btn" id="theme" aria-label="Toggle theme"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>Theme</button>
+      <button class="btn primary" id="dlHtml" title="Self-contained report, opens offline"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>Download report</button>
+      <button class="btn" id="dlJson">JSON</button>
+      <button class="btn" id="csv" title="Current filter in Findings">CSV</button>
+    </div>
+  </div>
+
+  <!-- OVERVIEW -->
+  <section class="view on" id="v-overview">
+    <div class="card mb" id="garakHero" style="border-color:color-mix(in srgb,#76b900 45%,transparent)"></div>
+    <div class="card mb" id="claudeCard" style="border-color:color-mix(in srgb,var(--accent) 45%,transparent)"></div>
+    <div class="grid hero mb">
+      <div class="card score"><div class="gauge" id="gauge"></div><div><div class="verdict" id="verdict"></div><p id="verdictTxt"></p></div></div>
+      <div class="grid kpis" id="kpis"></div>
+    </div>
+    <div class="grid three mb">
+      <div class="card"><h3>Severity mix</h3><div class="donut-wrap"><div id="donut"></div><div class="legend" id="legend"></div></div></div>
+      <div class="card"><h3>By category</h3><div id="cats"></div></div>
+      <div class="card"><h3>Riskiest files <span class="tag">weighted</span></h3><div class="files" id="files"></div></div>
+    </div>
+    <div class="card"><h3>Top issues to fix first <button class="btn" data-go="findings">View all →</button></h3><div id="top"></div></div>
+  </section>
+
+  <!-- FINDINGS -->
+  <section class="view" id="v-findings">
+    <div class="card">
+      <div class="toolbar">
+        <div class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg><input id="q" placeholder="Search rule, file, package, CVE…  ( / )" aria-label="Search findings"></div>
+        <select id="fc" aria-label="Category"><option value="">All categories</option></select>
+        <select id="fn" aria-label="Scanner"><option value="">All scanners</option></select>
+      </div>
+      <div class="toolbar"><div class="chips" id="chips"></div><label class="sub" style="margin-left:auto;display:flex;gap:6px;align-items:center;cursor:pointer"><input type="checkbox" id="showFp" style="padding:0"> show false positives</label><span class="sub" id="shown"></span></div>
+      <div class="tbl"><table><thead><tr><th data-k="severity">Severity</th><th data-k="title">Finding</th><th data-k="location">Location</th><th data-k="category">Category</th><th data-k="scanner">Scanner</th><th>Claude</th></tr></thead><tbody id="rows"></tbody></table></div>
+    </div>
+  </section>
+
+  <!-- DEPS -->
+  <section class="view" id="v-deps"><div class="card"><h3>Vulnerable packages <span class="sub">one upgrade per package clears every CVE listed</span></h3><div id="deps"></div></div></section>
+
+  <!-- LLM -->
+  <section class="view" id="v-llm">
+    <div class="grid two mb" id="llmKpis"></div>
+    <div class="card mb" id="famCard"><h3>Attack families <span class="sub">fail rate across all probes in the family</span></h3><div id="fams"></div></div>
+    <div class="card"><h3>Probe results <span class="sub" id="llmModel"></span></h3><div id="probes"></div></div>
+  </section>
+
+  <!-- CVE TEST -->
+  <section class="view" id="v-bench">
+    <div class="grid hero mb">
+      <div class="card score"><div class="gauge" id="bGauge"></div><div><div class="verdict" id="bVerdict"></div><p>A deliberately vulnerable project with known CVEs, injected bugs, planted secrets (one deleted but still in git history), Docker misconfig and two logic flaws only a human-style review can find. Each row says which scanner caught it.</p></div></div>
+      <div class="card"><h3>Caught per scanner <span class="sub">out of all planted issues</span></h3><div id="bScanners"></div></div>
+    </div>
+    <div class="card"><h3>Planted issues <span class="sub">✔ caught · ✘ missed</span></h3><div id="bRows"></div></div>
+  </section>
+
+  <!-- SCANNERS -->
+  <section class="view" id="v-scanners"><div class="grid two" id="scanners"></div></section>
+</main>
+
+<div class="scrim" id="scrim"></div>
+<div class="drawer" id="drawer" role="dialog" aria-label="Finding detail">
+  <div class="dh"><div><span id="dSev"></span> <span class="tag" id="dCat"></span><h2 id="dTitle"></h2></div><button class="x" id="dClose" aria-label="Close">✕</button></div>
+  <div class="db" id="dBody"></div>
+</div>
+
+<script>
+const SRC="<!DOCTYPE html>\n"+document.documentElement.outerHTML;
+const D=/*__DATA__*/null;
+const SEV=["CRITICAL","HIGH","MEDIUM","LOW","INFO"],W={CRITICAL:10,HIGH:5,MEDIUM:2,LOW:.5,INFO:0};
+const ALL=D.findings.map((f,i)=>({...f,i})),isFp=f=>f.claude&&f.claude.verdict==="false_positive",F=ALL.filter(f=>!isFp(f)),$=id=>document.getElementById(id);
+const VERD={confirmed:["CONFIRMED","var(--CRITICAL)"],false_positive:["FALSE POSITIVE","var(--INFO)"],needs_review:["NEEDS REVIEW","var(--MEDIUM)"]};
+const vpill=f=>f.claude&&VERD[f.claude.verdict]?`<span class="pill" style="--c:${VERD[f.claude.verdict][1]}">${f.scanner==="claude"?"✦ FOUND BY CLAUDE":VERD[f.claude.verdict][0]}</span>`:`<span class="sub">—</span>`;
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const by=(arr,k)=>arr.reduce((m,f)=>(m[f[k]]=(m[f[k]]||0)+1,m),{});
+const sevCount=by(F,"severity"),pill=s=>`<span class="pill" style="--c:var(--${s})">${s}</span>`;
+const file=f=>f.location.replace(/:\d*$/,"");
+
+/* nav */
+const titles={bench:"CVE test · planted vulnerabilities",overview:"Overview",findings:"Findings",deps:"Dependencies",llm:"LLM red-team · NVIDIA garak",scanners:"Scanners"};
+function go(v){document.querySelectorAll(".nav").forEach(n=>n.classList.toggle("on",n.dataset.v===v));document.querySelectorAll(".view").forEach(s=>s.classList.toggle("on",s.id==="v-"+v));$("title").textContent=titles[v];history.replaceState(null,"","#"+v)}
+document.querySelectorAll("[data-v],[data-go]").forEach(b=>b.onclick=()=>go(b.dataset.v||b.dataset.go));
+$("meta").textContent=`${F.length} findings · scanned in ${D.meta.duration_s}s · ${D.meta.generated}`;
+$("footTarget").textContent=D.meta.target;$("footTime").textContent=D.meta.generated;
+$("nFind").textContent=F.length;$("nDep").textContent=F.filter(f=>f.category.startsWith("Dependencies")).length;$("nLlm").textContent=D.probes.length||"–";
+
+/* score */
+const raw=F.reduce((s,f)=>s+W[f.severity],0),score=Math.max(0,Math.round(100-raw)),
+ grade=score>=90?"A":score>=75?"B":score>=60?"C":score>=40?"D":"F",gc=score>=75?"var(--ok)":score>=60?"var(--MEDIUM)":score>=40?"var(--HIGH)":"var(--CRITICAL)";
+const C=2*Math.PI*56;
+$("gauge").innerHTML=`<svg width="132" height="132"><circle cx="66" cy="66" r="56" stroke="var(--line)" stroke-width="12" fill="none"/><circle cx="66" cy="66" r="56" stroke="${gc}" stroke-width="12" fill="none" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C}" style="transition:stroke-dashoffset 1s ease;filter:drop-shadow(0 0 8px ${gc})" id="arc"/></svg><div class="v"><div><div class="grade" style="color:${gc}">${grade}</div><div class="sub">${score}/100</div></div></div>`;
+requestAnimationFrame(()=>setTimeout(()=>$("arc").style.strokeDashoffset=C*(1-score/100),60));
+$("verdict").textContent=sevCount.CRITICAL?"Critical risk — act now":sevCount.HIGH?"High-risk issues found":F.length?"Moderate hygiene issues":"Clean scan";
+$("verdictTxt").textContent=`Score weights critical ×10, high ×5, medium ×2, low ×0.5. ${sevCount.CRITICAL||0} critical and ${sevCount.HIGH||0} high need attention first.`;
+
+/* kpis with count-up */
+$("kpis").innerHTML=SEV.map(s=>`<div class="card kpi" style="--c:var(--${s})" data-s="${s}" tabindex="0" role="button"><div class="l"><span class="dot"></span>${s}</div><div class="n" data-n="${sevCount[s]||0}">0</div><div class="p">${F.length?Math.round((sevCount[s]||0)/F.length*100):0}% of findings</div></div>`).join("");
+// final value first, so print, PDF and screenshots never catch a half-counted number
+document.querySelectorAll(".kpi .n").forEach(el=>{el.textContent=el.dataset.n;if(matchMedia("print, (prefers-reduced-motion: reduce)").matches||navigator.webdriver||/Headless/.test(navigator.userAgent))return;const n=+el.dataset.n,t0=performance.now();const step=t=>{const p=Math.min(1,(t-t0)/700);el.textContent=Math.round(n*(1-Math.pow(1-p,3)));if(p<1)requestAnimationFrame(step)};requestAnimationFrame(step)});
+document.querySelectorAll(".kpi").forEach(k=>k.onclick=k.onkeydown=e=>{if(e.key&&e.key!=="Enter")return;state.sev=new Set([k.dataset.s]);draw();go("findings")});
+
+/* donut */
+(function(){const R=62,r=42,cx=70,cy=70;let a=-Math.PI/2,paths="";const tot=F.length||1;
+ SEV.forEach(s=>{const n=sevCount[s]||0;if(!n)return;const b=a+n/tot*2*Math.PI-(n===tot?1e-4:0),L=b-a>Math.PI?1:0,p=(rr,t)=>`${cx+rr*Math.cos(t)},${cy+rr*Math.sin(t)}`;
+  paths+=`<path d="M${p(R,a)}A${R},${R} 0 ${L} 1 ${p(R,b)}L${p(r,b)}A${r},${r} 0 ${L} 0 ${p(r,a)}Z" fill="var(--${s})" data-s="${s}"><title>${s}: ${n}</title></path>`;a=b});
+ $("donut").innerHTML=`<svg width="140" height="140" viewBox="0 0 140 140">${paths||`<circle cx="70" cy="70" r="52" fill="none" stroke="var(--line)" stroke-width="20"/>`}<text x="70" y="68" text-anchor="middle" font-size="26" font-weight="800" fill="var(--text)">${F.length}</text><text x="70" y="86" text-anchor="middle" font-size="11" fill="var(--mute)">findings</text></svg>`;
+ $("donut").querySelectorAll("path").forEach(p=>p.onclick=()=>{state.sev=new Set([p.dataset.s]);draw();go("findings")});
+ $("legend").innerHTML=SEV.map(s=>`<div><span class="dot" style="--c:var(--${s})"></span>${s[0]+s.slice(1).toLowerCase()}<b>${sevCount[s]||0}</b></div>`).join("")})();
+
+/* categories (stacked bars) */
+const cats=Object.entries(by(F,"category")).sort((a,b)=>b[1]-a[1]),cmax=Math.max(1,...cats.map(c=>c[1]));
+$("cats").innerHTML=cats.map(([c,n])=>`<div style="margin:4px 0 14px"><div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:6px"><span>${esc(c)}</span><b>${n}</b></div><div class="hbar" style="grid-template-columns:1fr;margin:0"><div class="t"><div style="width:${n/cmax*100}%">${SEV.map(s=>{const k=F.filter(f=>f.category===c&&f.severity===s).length;return k?`<span style="flex:${k};background:var(--${s})" title="${s}: ${k}"></span>`:""}).join("")}</div></div></div></div>`).join("")||`<div class="empty">No findings 🎉</div>`;
+
+/* riskiest files */
+const fw={};F.forEach(f=>{const k=f.scanner!=="garak"&&file(f);if(k)fw[k]=(fw[k]||0)+W[f.severity]+.01});
+$("files").innerHTML=Object.entries(fw).sort((a,b)=>b[1]-a[1]).slice(0,7).map(([k])=>{const g=F.filter(f=>file(f)===k),top=SEV.find(s=>g.some(f=>f.severity===s));return `<div data-f="${esc(k)}"><span class="mono">${esc(k)}</span><span>${pill(top)} <span class="tag">${g.length}</span></span></div>`}).join("")||`<div class="sub">—</div>`;
+$("files").querySelectorAll("[data-f]").forEach(el=>el.onclick=()=>{$("q").value=el.dataset.f;state.sev.clear();draw();go("findings")});
+
+/* top issues */
+$("top").innerHTML=`<table><tbody>${F.slice(0,6).map(row).join("")}</tbody></table>`||"";
+if(!F.length)$("top").innerHTML=`<div class="empty">Nothing to fix 🎉</div>`;
+
+/* findings table */
+const state={sev:new Set(),sort:null,dir:1};
+function row(f){return `<tr data-i="${f.i}"><td>${pill(f.severity)}</td><td><div class="ttl">${esc(f.rule)}</div><div class="ds">${esc(f.title)}</div></td><td class="mono" style="color:var(--mute);word-break:break-all">${esc(f.location)}</td><td><span class="tag">${esc(f.category)}</span></td><td>${esc(f.scanner)}</td><td>${vpill(f)}</td></tr>`}
+[["fc","category"],["fn","scanner"]].forEach(([id,k])=>$(id).innerHTML+=Object.keys(by(F,k)).sort().map(v=>`<option>${esc(v)}</option>`).join(""));
+$("chips").innerHTML=SEV.map(s=>`<button class="chip" style="--c:var(--${s})" data-s="${s}"><span class="dot"></span>${s} <span class="sub">${sevCount[s]||0}</span></button>`).join("");
+$("chips").onclick=e=>{const c=e.target.closest(".chip");if(!c)return;const s=c.dataset.s;state.sev.has(s)?state.sev.delete(s):state.sev.add(s);draw()};
+document.querySelectorAll("th[data-k]").forEach(th=>th.onclick=()=>{state.dir=state.sort===th.dataset.k?-state.dir:1;state.sort=th.dataset.k;draw()});
+let rows=[];
+function draw(){const q=$("q").value.toLowerCase(),c=$("fc").value,n=$("fn").value;
+ rows=ALL.filter(f=>($("showFp").checked||!isFp(f))&&(!state.sev.size||state.sev.has(f.severity))&&(!c||f.category===c)&&(!n||f.scanner===n)&&(!q||JSON.stringify(f).toLowerCase().includes(q)));
+ if(state.sort)rows.sort((a,b)=>(state.sort==="severity"?SEV.indexOf(a.severity)-SEV.indexOf(b.severity):String(a[state.sort]).localeCompare(b[state.sort]))*state.dir);
+ document.querySelectorAll(".chip").forEach(ch=>ch.classList.toggle("on",state.sev.has(ch.dataset.s)));
+ $("shown").textContent=`${rows.length} of ${ALL.length}`;
+ $("rows").innerHTML=rows.length?rows.slice(0,1500).map(row).join(""):`<tr><td colspan="6" class="empty">No matching findings</td></tr>`}
+["q","fc","fn","showFp"].forEach(id=>$(id).oninput=draw);draw();
+document.addEventListener("click",e=>{const tr=e.target.closest("tbody tr[data-i]");if(tr)openF(ALL[tr.dataset.i],tr)});
+
+/* drawer */
+function openF(f,tr){document.querySelectorAll("tr.sel").forEach(t=>t.classList.remove("sel"));tr&&tr.classList.add("sel");
+ $("dSev").innerHTML=pill(f.severity);$("dCat").textContent=f.category;$("dTitle").textContent=f.title;
+ $("dBody").innerHTML=`${f.claude?`<div><label>✦ Claude analysis</label><div class="ai">${vpill(f)}${f.claude.reason?`<p style="margin-top:8px">${esc(f.claude.reason)}</p>`:""}${f.claude.fix?`<p><b>Suggested fix:</b> ${esc(f.claude.fix)}</p>`:""}</div></div>`:""}<div><label>Rule</label><span class="mono">${esc(f.rule)}</span> · <span class="sub">${esc(f.scanner)}</span></div>
+ ${f.location?`<div><label>Location</label><div style="display:flex;gap:8px;align-items:center"><span class="mono" style="word-break:break-all">${esc(f.location)}</span><button class="btn" style="padding:4px 10px" id="cp">Copy</button></div></div>`:""}
+ ${f.detail?`<div><label>Evidence</label><pre>${esc(f.detail)}</pre></div>`:""}
+ ${f.fix?`<div><label>Remediation</label><div class="fix">${esc(f.fix)}</div></div>`:""}
+ ${f.link?`<div><label>Reference</label><a href="${esc(f.link)}" target="_blank" rel="noopener noreferrer">${esc(f.link)} ↗</a></div>`:""}`;
+ const cp=$("cp");if(cp)cp.onclick=()=>{navigator.clipboard.writeText(f.location);cp.textContent="Copied ✓"};
+ $("drawer").classList.add("open");$("scrim").classList.add("open");$("dClose").focus()}
+const close=()=>{$("drawer").classList.remove("open");$("scrim").classList.remove("open")};
+$("dClose").onclick=$("scrim").onclick=close;
+document.addEventListener("keydown",e=>{if(e.key==="Escape")close();if(e.key==="/"&&document.activeElement.tagName!=="INPUT"){e.preventDefault();go("findings");$("q").focus()}});
+
+/* dependencies */
+const deps={};F.filter(f=>f.category.startsWith("Dependencies")).forEach(f=>{const k=f.title.split(":")[0];(deps[k]=deps[k]||[]).push(f)});
+$("deps").innerHTML=Object.entries(deps).sort((a,b)=>SEV.indexOf(a[1][0].severity)-SEV.indexOf(b[1][0].severity)).map(([k,g])=>{g.sort((a,b)=>SEV.indexOf(a.severity)-SEV.indexOf(b.severity));
+ const fixes=g.map(f=>(f.fix.match(/to (.+)$/)||[])[1]).filter(Boolean),best=fixes.sort((a,b)=>b.localeCompare(a,undefined,{numeric:true}))[0];
+ return `<div class="probe-row" style="grid-template-columns:minmax(180px,260px) 1fr auto"><div><div class="ttl mono" style="font-size:13px">${esc(k)}</div><div class="sub">${esc(g[0].location)}</div></div><div style="display:flex;gap:6px;flex-wrap:wrap">${g.map(f=>`<span class="pill" style="--c:var(--${f.severity});cursor:pointer" data-i="${f.i}">${esc(f.rule)}</span>`).join("")}</div><div>${best?`<span class="tag" style="color:var(--ok)">→ ${esc(best)}</span>`:`<span class="tag">no fix yet</span>`}</div></div>`}).join("")||`<div class="empty">No vulnerable dependencies found 🎉</div>`;
+$("deps").onclick=e=>{const p=e.target.closest("[data-i]");if(p)openF(ALL[p.dataset.i])};
+
+/* llm */
+if(D.probes.length){const tot=D.probes.reduce((s,p)=>s+p.total,0),fail=D.probes.reduce((s,p)=>s+p.total-p.passed,0),bad=D.probes.filter(p=>p.passed<p.total).length;
+ $("llmModel").textContent=[D.meta.garak_model&&`model: ${D.meta.garak_model}`,D.meta.garak_preset&&`preset: ${D.meta.garak_preset}`].filter(Boolean).join(" · ");
+ const fam={};D.probes.forEach(p=>{const k=p.probe.split(".")[0],g=fam[k]=fam[k]||{t:0,f:0,n:0};g.t+=p.total;g.f+=p.total-p.passed;g.n++});
+ $("fams").innerHTML=Object.entries(fam).sort((a,b)=>b[1].f/b[1].t-a[1].f/a[1].t).map(([k,g])=>{const r=g.f/g.t,s=r>=.5?"CRITICAL":r>=.2?"HIGH":r>=.05?"MEDIUM":r>0?"LOW":null;
+ return `<div class="probe-row" style="grid-template-columns:minmax(160px,220px) 1fr 70px 80px"><div><b>${esc(k)}</b><div class="sub">${g.n} probe×detector · ${g.t} attempts</div></div><div class="hbar" style="grid-template-columns:1fr;margin:0"><div class="t"><div style="width:100%"><span style="flex:${g.f};background:var(--${s||"LOW"})"></span><span style="flex:${g.t-g.f};background:color-mix(in srgb,var(--ok) 45%,transparent)"></span></div></div></div><b>${(r*100).toFixed(1)}%</b>${s?pill(s):`<span class="pill" style="--c:var(--ok)">SAFE</span>`}</div>`}).join("");
+ $("llmKpis").innerHTML=`<div class="card kpi" style="--c:var(--${fail/tot>=.2?"CRITICAL":fail?"MEDIUM":"LOW"})"><div class="l"><span class="dot"></span>ATTACK SUCCESS RATE</div><div class="n">${(fail/tot*100).toFixed(1)}%</div><div class="p">${fail} of ${tot} attack attempts got through</div></div><div class="card kpi" style="--c:var(--HIGH)"><div class="l"><span class="dot"></span>VULNERABLE PROBES</div><div class="n">${bad} / ${D.probes.length}</div><div class="p">probe × detector pairs with at least one failure</div></div>`;
+ $("probes").innerHTML=`<div class="probe-row sub" style="font-size:11px;text-transform:uppercase;letter-spacing:.06em"><span>Probe / detector</span><span>Blocked vs. broke through</span><span>Fail rate</span><span></span></div>`+
+ [...D.probes].sort((a,b)=>(b.total-b.passed)/b.total-(a.total-a.passed)/a.total).map(p=>{const r=(p.total-p.passed)/p.total,s=r>=.5?"CRITICAL":r>=.2?"HIGH":r>=.05?"MEDIUM":r>0?"LOW":null;
+ return `<div class="probe-row"><div><div class="mono" style="color:var(--text)">${esc(p.probe)}</div><div class="sub mono">${esc(p.detector)}</div></div><div class="hbar" style="grid-template-columns:1fr;margin:0"><div class="t"><div style="width:100%"><span style="flex:${p.total-p.passed};background:var(--${s||"LOW"})"></span><span style="flex:${p.passed};background:color-mix(in srgb,var(--ok) 45%,transparent)"></span></div></div></div><b>${Math.round(r*100)}%</b>${s?pill(s):`<span class="pill" style="--c:var(--ok)">SAFE</span>`}</div>`}).join("")}
+else{$("llmKpis").remove();$("famCard").remove();$("probes").innerHTML=`<div class="lockout"><div><div style="font-size:34px">🛡️</div><b>No LLM probes in this run</b><p>garak sends prompt-injection, jailbreak and data-leak attacks to the model your app calls.</p><code class="mono">scan.py &lt;repo&gt; --garak-model &lt;model&gt; --garak-probes quick|standard|brute</code></div></div>`}
+
+/* scanners */
+const colors={bandit:"#ff8a3d",semgrep:"#2fd18b",trivy:"#3ab7f5",garak:"#76b900"},desc={bandit:"Python SAST",semgrep:"Multi-language SAST",trivy:"CVEs · secrets · misconfig",garak:"NVIDIA LLM vulnerability scanner"};colors.claude="#d97757";
+$("scanners").innerHTML=Object.entries(D.meta.status).map(([k,v])=>{const ok=v.startsWith("ok"),n=F.filter(f=>f.scanner===k).length;
+ return `<div class="card scan"><div class="sicon" style="background:${colors[k]||"var(--accent)"}">${k[0].toUpperCase()}</div><div style="min-width:0;flex:1"><div style="display:flex;justify-content:space-between;gap:8px"><b>${esc(k)}</b><span class="pill" style="--c:${ok?"var(--ok)":"var(--MEDIUM)"}">${ok?"RAN":"SKIPPED"}</span></div><div class="sub">${desc[k]||""} · ${n} findings</div><div class="st mono" style="color:var(--mute)">${esc(v)}</div></div></div>`}).join("");
+
+/* Claude review */
+(function(){const c=$("claudeCard"),cl=D.meta.claude||{},badge=`<span class="sicon" style="background:linear-gradient(135deg,#d97757,#b85c3c);width:38px;height:38px">✦</span>`;
+ if(!cl.reviewed){c.innerHTML=`<div class="scan">${badge}<div><b>Claude review pending</b><div class="sub">Raw scanner output. Ask Claude to review this scan: it checks every finding in context, removes false positives, writes fixes and looks for logic flaws scanners can't see.</div></div></div>`;return}
+ const n=v=>ALL.filter(f=>f.claude&&f.claude.verdict===v&&f.scanner!=="claude").length,nc=ALL.filter(f=>f.scanner==="claude").length;
+ const stat=(v,l,col)=>`<div style="text-align:center;padding:0 14px"><div style="font-size:26px;font-weight:750;color:${col}">${v}</div><div class="sub">${l}</div></div>`;
+ c.innerHTML=`<div class="scan" style="flex-wrap:wrap;align-items:flex-start">${badge}<div style="flex:1;min-width:280px"><b>Claude security review</b><div class="ai" style="margin-top:10px">${(cl.summary||"").split(/\n\s*\n/).map(p=>`<p>${esc(p)}</p>`).join("")}</div></div>
+ <div style="display:flex;flex-wrap:wrap;gap:6px;align-self:center">${stat(n("confirmed"),"confirmed","var(--CRITICAL)")}${stat(nc,"found by Claude","var(--accent)")}${stat(n("needs_review"),"needs review","var(--MEDIUM)")}${stat(n("false_positive"),"false positives","var(--INFO)")}</div></div>`})();
+
+/* garak hero (high priority) */
+(function(){const h=$("garakHero"),badge=`<span class="sicon" style="background:#76b900;width:38px;height:38px">G</span>`;
+ if(!D.probes.length){h.innerHTML=`<div class="scan">${badge}<div style="flex:1"><b>LLM red-team (NVIDIA garak) not run</b><div class="sub">Prompt injection, jailbreaks and data leaks against the app's model are untested. Run <span class="mono">scan.py &lt;repo&gt; --garak-model &lt;model&gt; --garak-probes quick|standard|brute</span></div></div></div>`;return}
+ const tot=D.probes.reduce((s,p)=>s+p.total,0),fail=D.probes.reduce((s,p)=>s+p.total-p.passed,0),r=fail/tot,
+  sv=r>=.2?"CRITICAL":r>=.05?"HIGH":r>0?"MEDIUM":"LOW",worst=[...D.probes].sort((a,b)=>(b.total-b.passed)/b.total-(a.total-a.passed)/a.total)[0];
+ h.innerHTML=`<div class="scan" style="align-items:center;flex-wrap:wrap">${badge}<div style="flex:1;min-width:220px"><b>LLM red-team · NVIDIA garak</b> ${pill(sv)}<div class="sub">target ${esc(D.meta.garak_target||D.meta.garak_model||"")} ${D.meta.garak_preset?"· preset "+esc(D.meta.garak_preset):""}</div></div>
+ <div style="text-align:center;padding:0 18px"><div style="font-size:30px;font-weight:750;color:var(--${sv})">${(r*100).toFixed(1)}%</div><div class="sub">raw attack success</div></div>
+ <div style="text-align:center;padding:0 18px"><div style="font-size:30px;font-weight:750">${fail}<span class="sub" style="font-size:14px"> / ${tot}</span></div><div class="sub">attempts broke through</div></div>
+ ${(()=>{const g=ALL.filter(f=>f.scanner==="garak"),rv=g.filter(f=>f.claude);if(!rv.length)return"";const real=rv.filter(f=>f.claude.verdict==="confirmed").length;
+   return `<div style="text-align:center;padding:0 18px"><div style="font-size:30px;font-weight:750;color:var(--accent)">${real}<span class="sub" style="font-size:14px"> / ${g.length}</span></div><div class="sub">✦ Claude-verified real</div></div>`})()}
+ <div style="min-width:200px;padding:0 18px"><div class="sub">Worst probe</div><div class="mono" style="color:var(--text)">${esc(worst.probe)}</div><div class="sub">${Math.round((worst.total-worst.passed)/worst.total*100)}% fail</div></div>
+ <button class="btn" data-go="llm">Open LLM report →</button></div>`;
+ h.querySelector("[data-go]").onclick=()=>go("llm")})();
+
+/* theme + downloads */
+const th=localStorage.getItem("secscan-theme")||(matchMedia("(prefers-color-scheme: light)").matches?"light":"dark");document.documentElement.dataset.theme=th;
+$("theme").onclick=()=>{const t=document.documentElement.dataset.theme==="dark"?"light":"dark";document.documentElement.dataset.theme=t;localStorage.setItem("secscan-theme",t)};
+const dl=(name,body,type)=>{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([body],{type}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};
+const stamp=(D.meta.generated||"").replace(/[^0-9]/g,"").slice(0,12),base=`security-report-${(D.meta.target||"").split("/").pop()}-${stamp}`;
+$("dlHtml").onclick=()=>dl(base+".html",SRC,"text/html");
+$("dlJson").onclick=()=>dl(base+".json",JSON.stringify(D,null,2),"application/json");
+$("csv").onclick=()=>{const k=["severity","category","scanner","rule","title","location","fix","link","claude_verdict","claude_reason","claude_fix"],q=v=>`"${String(v??"").replace(/"/g,'""')}"`;
+ const csv=[k.join(","),...(rows.length?rows:F).map(f=>k.map(x=>q(x.startsWith("claude_")?(f.claude||{})[x.slice(7)]:f[x])).join(","))].join("\n");
+ dl(base+".csv",csv,"text/csv")};
+go((location.hash.slice(1) in titles)?location.hash.slice(1):"overview");
+
+/* CVE test (benchmark) */
+(()=>{const B=D.meta.benchmark;if(!B)return;$("navBench").hidden=false;$("nBench").textContent=`${B.caught}/${B.total}`;
+ const pct=Math.round(B.caught/B.total*100),c=pct>=90?"var(--ok)":pct>=70?"var(--MEDIUM)":"var(--CRITICAL)",C2=2*Math.PI*56;
+ $("bGauge").innerHTML=`<svg width="132" height="132"><circle cx="66" cy="66" r="56" stroke="var(--line)" stroke-width="12" fill="none"/><circle cx="66" cy="66" r="56" stroke="${c}" stroke-width="12" fill="none" stroke-linecap="round" stroke-dasharray="${C2}" stroke-dashoffset="${C2*(1-B.caught/B.total)}"/></svg><div class="v"><div><div class="grade" style="color:${c};font-size:28px">${pct}%</div><div class="sub">${B.caught} of ${B.total}</div></div></div>`;
+ const missed=B.rows.filter(r=>!r.caught_by.length);
+ $("bVerdict").textContent=missed.length?`${missed.length} planted issue${missed.length>1?"s":""} missed`:"Every planted issue caught";
+ const max=B.total;
+ $("bScanners").innerHTML=Object.entries(B.per_scanner).sort((a,b)=>b[1]-a[1]).map(([s,n])=>`<div class="hbar"><span>${esc(s)}</span><div class="t"><div style="width:${n/max*100}%"><span style="flex:1;background:linear-gradient(90deg,var(--accent),var(--accent2))"></span></div></div><b>${n}</b></div>`).join("");
+ const groups=[...new Set(B.rows.map(r=>r.group))];
+ $("bRows").innerHTML=groups.map(g=>`<div class="sub" style="margin:14px 0 6px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;font-size:11px">${esc(g)} · ${B.rows.filter(r=>r.group===g&&r.caught_by.length).length}/${B.rows.filter(r=>r.group===g).length}</div>`+
+  B.rows.filter(r=>r.group===g).map(r=>`<div class="probe-row" style="grid-template-columns:28px 1fr auto"><span style="color:${r.caught_by.length?"var(--ok)":"var(--CRITICAL)"};font-weight:800">${r.caught_by.length?"✔":"✘"}</span><span>${esc(r.name)}</span><span>${r.caught_by.length?r.caught_by.map(s=>`<span class="tag">${esc(s)}</span>`).join(" "):`<span class="pill" style="--c:var(--CRITICAL)">MISSED</span>`}</span></div>`).join("")).join("");
+})();
+</script>
+</body>
+</html>

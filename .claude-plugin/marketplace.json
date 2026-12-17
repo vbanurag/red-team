@@ -1,0 +1,9 @@
+{
+  "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
+  "name": "red-team",
+  "description": "Red Team: attack your own code before someone else does.",
+  "owner": { "name": "vbanurag", "url": "https://github.com/vbanurag" },
+  "plugins": [
+    { "name": "red-team", "description": "SAST, CVEs, secrets in git history, misconfig, garak LLM red-teaming and a Claude attack-path review, in one dashboard.", "source": "./", "category": "security" }
+  ]
+}
