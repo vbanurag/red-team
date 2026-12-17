@@ -1,0 +1,21 @@
+.claude-plugin/plugin.json
+  s_0e0e2e2becdcad::t_9d5db6e31dd9d6 3
+skills/red-team/assets/dashboard.html
+  s_0e0e2e2becdcad::t_4cbd49695f205b 24
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "fa16a4dbb5b8a00e99c2f7a3331d6b08c5d986a4",
+  "prompts": {},
+  "sessions": {
+    "s_0e0e2e2becdcad": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "1b71991a-41cd-4443-9a15-9d8afaae9539",
+        "model": "unknown"
+      },
+      "human_author": "anurag sharma <anurag1.sharma@1mg.com>"
+    }
+  }
+}
