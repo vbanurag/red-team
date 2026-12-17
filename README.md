@@ -32,9 +32,15 @@ It also scans the public `python:3.9.0-slim` image for two known OpenSSL CVEs an
 
 ![CVE test](docs/screenshots/bench.png)
 
-| LLM red-team (garak) | Findings |
+## Dashboard
+
+| LLM red-team: real attack and reply for every probe | Container image: CVEs per package, with the upgrade |
 |---|---|
-| ![garak](docs/screenshots/llm.png) | ![Findings](docs/screenshots/findings.png) |
+| ![garak](docs/screenshots/llm.png) | ![Container image](docs/screenshots/image.png) |
+| **Findings**: search, filters, detail drawer with example exploits | **Dependencies**: one upgrade per package clears its CVEs |
+| ![Findings](docs/screenshots/findings.png) | ![Dependencies](docs/screenshots/deps.png) |
+
+Sample screenshots come from the built-in benchmark app (`bench.py`), not from a real codebase.
 
 ## Usage
 
