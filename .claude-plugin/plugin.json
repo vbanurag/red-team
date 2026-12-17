@@ -1,6 +1,6 @@
 {
   "name": "red-team",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "description": "Red Team: attacks your code like an attacker. SAST (bandit, semgrep), dependency CVEs (trivy, osv-scanner), secrets in files and git history (gitleaks), Docker/IaC misconfig, NVIDIA garak LLM red-teaming through the local claude CLI, and a Claude attack-path review, in one modern dashboard with a CVE benchmark.",
   "author": { "name": "vbanurag", "url": "https://github.com/vbanurag" },
   "repository": "https://github.com/vbanurag/red-team",

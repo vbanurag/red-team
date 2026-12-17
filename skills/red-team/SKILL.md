@@ -20,6 +20,7 @@ Scripts live in this skill's base directory (shown when the skill loads): `scrip
 | Dependencies | trivy + osv-scanner | Known CVEs in lock files, with the version that fixes them. Both sources merged, one row per CVE |
 | Secrets | gitleaks (whole git history) + trivy + semgrep | Keys and tokens in the code **and** keys that were deleted but still live in old commits |
 | Misconfig | trivy | Dockerfile, Kubernetes, Terraform: root user, `:latest`, open ports |
+| Container image | trivy image | CVEs in the OS packages and libraries baked into the image layers, secrets left in layers, image config (runs as root, no healthcheck) |
 | LLM | NVIDIA garak | Prompt injection, jailbreaks (DAN), encoding tricks, data leaks, malware/XSS generation |
 | Logic | Claude (you) | Missing auth, IDOR, mass assignment, webhook signatures, SSRF paths, untrusted text in LLM prompts |
 
@@ -33,6 +34,14 @@ Missing tools are skipped and shown as skipped on the dashboard. Offer the insta
    ```
    Default output: `$TMPDIR/security-scan-<repo>/`. Never write into the repo.
    If a scanner's status says `failed (TLS/network…)`, say so in the report: the network blocked that source, and the other scanners still ran.
+
+   **Container image.** If the repo has a Dockerfile, scan the image too; the code can be clean while the base image ships hundreds of CVEs.
+   | Flag | What it scans |
+   |---|---|
+   | `--image NAME` | an image by name (`python:3.12-slim`, `<registry>/app:tag`). trivy pulls it straight from the registry, no daemon needed; it also finds images in local docker/podman |
+   | `--image-tar FILE` | an image saved with `docker save` / `podman save` |
+   | `--build-image` | builds the repo's Dockerfile with docker or podman, then scans the result |
+   A private base image (e.g. AWS ECR) needs a registry login first; the status line says so. Prefer `--image` with the tag that is actually deployed: it is what runs in production.
 
 2. **garak: attack the LLM** (offer it on every scan; say in the report if it was skipped).
    garak sends real attack prompts to a model and scores the replies. **The default target is Claude through the local `claude` CLI**: no API key, it uses the user's Claude login. `claude_target.py` runs `claude -p` with `--safe-mode`, no tools, an empty temp folder and no saved session, so a jailbreak can't touch anything.
@@ -63,17 +72,19 @@ Missing tools are skipped and shown as skipped on the dashboard. Offer the insta
      "summary": "2–4 short paragraphs in plain words: how an attacker gets in, the 3 things to fix first, what garak means for THIS app",
      "verdicts": {"F3": {"verdict": "confirmed|false_positive|needs_review", "reason": "why, citing the code", "fix": "the change", "severity": "optional re-rating"}},
      "new_findings": [{"title": "…", "severity": "HIGH", "location": "app/x.py:42", "category": "Code (manual review)",
-                       "rule": "IDOR|authz|ssrf|prompt-injection|…", "detail": "evidence and the exploit path, step by step", "fix": "…"}]
+                       "rule": "IDOR|authz|ssrf|prompt-injection|…", "detail": "evidence and the exploit path, step by step", "fix": "…",
+                       "example": {"attack": "the exact input an attacker sends", "reply": "what happens / what the system does with it"}}]
    }
    ```
    - **Verdicts.** Open the code at each location (±20 lines) and decide whether it is exploitable here. Common false positives: MD5 as a checksum, `assert` in tests, `subprocess` with fixed args, `0.0.0.0` inside a container, fake keys in fixtures. Cover every garak, CRITICAL and HIGH finding. For many LOW findings with one rule, judge 2–3 and apply that verdict to the rest.
    - **Trace like an attacker.** List the entry points (HTTP routes, webhooks, queue consumers, CLI args, file uploads, LLM tool calls). For each, follow the untrusted value to where it lands: SQL, shell, file paths, outbound HTTP, templates, deserializers, LLM prompts, other services. Each unguarded path is a finding, with the steps an attacker would take.
    - **Look for what scanners can't see.** Missing login or ownership checks (IDOR), admin actions without a role check, mass assignment, webhook signatures not verified, SSRF through "fetch this URL" features, secrets in logs, and customer text flowing into LLM system prompts or tool calls.
+   - **Show the issue.** Give every prompt-injection, injection or IDOR finding an `example`: the exact payload an attacker would send, and what happens with it. The dashboard shows it as an attack/reply pair, like the garak examples.
    - **Tie garak to the code.** For example: "customer chat text reaches the routing prompt, so a 40% promptinject rate means a customer can steer where their ticket goes."
    - Report only what you can point to with file:line. For a large repo, split the review by folder across parallel subagents (e.g. `agent-skills:security-auditor`) and merge their results.
    - Rebuild without rescanning: `python3 $RT/scan.py <repo> --out <out> --render-only`. A fresh scan deletes the old review because finding ids change.
 
-4. **Open the dashboard:** `open <out>/dashboard.html`. Pages: Overview (garak and your review first, then score, severity, categories, riskiest files, top issues), LLM · garak, Findings (search, filters, drawer with detail and fix), Dependencies (one upgrade per package), CVE test (if a benchmark ran) and Scanners. **Download report** saves a self-contained HTML; **JSON** and **CSV** export the data.
+4. **Open the dashboard:** `open <out>/dashboard.html`. Pages: Overview (garak and your review first, then score, severity, categories, riskiest files, top issues), LLM · garak, Container image (if scanned), Findings (search, filters, drawer with detail and fix), Dependencies (one upgrade per package), CVE test (if a benchmark ran) and Scanners. Each garak probe shows real attack/reply pairs from the run (flagged and blocked) with your verdict. **Download report** saves a self-contained HTML; **JSON** and **CSV** export the data.
 
 5. **Report in chat.** Counts by severity, then the top 5–10 real issues with file:line and the fix:
    - Secrets first: they mean **rotating the credential**, not just deleting the line. A secret found only in git history means rotate now, then purge history.
@@ -84,14 +95,14 @@ Missing tools are skipped and shown as skipped on the dashboard. Offer the insta
 
 ## CVE benchmark: prove the scanners work
 
-`bench.py` builds a deliberately vulnerable project in a temp folder (it never touches the repo): 7 Python and 2 npm packages with known CVEs, 9 classic code bugs, an AWS key, a GitHub token, an SSH key, a Stripe key deleted but still in git history, two Docker misconfigs, and two logic flaws only a review can find (an IDOR and a prompt-injection path). It scans it and scores which scanner caught what.
+`bench.py` builds a deliberately vulnerable project in a temp folder (it never touches the repo): 7 Python and 2 npm packages with known CVEs, 9 classic code bugs, an AWS key, a GitHub token, an SSH key, a Stripe key deleted but still in git history, two Docker misconfigs, and two logic flaws only a review can find (an IDOR and a prompt-injection path). It also scans the public `python:3.9.0-slim` image (Debian 10, end of life) for two known OpenSSL CVEs and its root user (`--no-image` to skip). It scores which scanner caught what.
 
 ```bash
 python3 $RT/bench.py                                # all scanners, no LLM
 python3 $RT/bench.py --garak-model haiku --garak-probes quick --garak-cap 5 --garak-generations 1
 python3 $RT/bench.py --score <out>                  # re-score after you write claude_review.json
 ```
-Run it when the user asks to test red-team itself, after changing a parser, or when a scanner is upgraded. Scanners alone should catch 24/26; your review should catch the last 2.
+Run it when the user asks to test red-team itself, after changing a parser, or when a scanner is upgraded. Scanners alone should catch 27/29; your review should catch the last 2.
 
 ## Notes
 - `python3 $RT/scan.py --selftest` checks every parser.

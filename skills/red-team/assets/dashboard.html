@@ -99,6 +99,13 @@ a{color:var(--accent)}
 .view{display:none;animation:in .25s ease}.view.on{display:block}
 @keyframes in{from{transform:translateY(6px)}to{transform:none}}
 .probe-row{display:grid;grid-template-columns:minmax(180px,300px) 1fr 80px 70px;gap:14px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line);font-size:13px}
+.chat{display:grid;gap:10px;margin:10px 0 4px}
+.bubble{border-radius:14px;padding:10px 14px;font-size:12.5px;line-height:1.5;white-space:pre-wrap;word-break:break-word;max-height:240px;overflow:auto;border:1px solid var(--line)}
+.bubble.atk{background:color-mix(in srgb,var(--CRITICAL) 9%,var(--solid));border-color:color-mix(in srgb,var(--CRITICAL) 35%,transparent);margin-right:12%}
+.bubble.rep{background:var(--solid);margin-left:12%}
+.bubble .who{display:flex;gap:8px;align-items:center;font:600 10.5px/1 Inter,system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--mute);margin-bottom:6px;white-space:normal}
+details.ex{border-bottom:1px solid var(--line);padding:0 0 10px}details.ex summary{cursor:pointer;color:var(--accent);font-size:12.5px;font-weight:600;list-style:none;padding:2px 0}
+details.ex summary::-webkit-details-marker{display:none}
 .lockout{display:grid;place-items:center;text-align:center;padding:60px 20px;color:var(--mute)}
 .lockout code{display:block;margin-top:12px;color:var(--text)}
 </style>
@@ -110,6 +117,7 @@ a{color:var(--accent)}
   <button class="nav" data-v="llm"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M9 9h6v6H9zM9 1v3m6-3v3M9 20v3m6-3v3M20 9h3m-3 5h3M1 9h3m-3 5h3"/></svg>LLM · garak<span class="c" id="nLlm"></span></button>
   <button class="nav" data-v="findings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 9v4m0 4h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/></svg>Findings<span class="c" id="nFind"></span></button>
   <button class="nav" data-v="deps"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m7.5 4.3 9 5.2M21 16V8a2 2 0 0 0-1-1.7l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.7l7 4a2 2 0 0 0 2 0l7-4a2 2 0 0 0 1-1.7Z"/><path d="M3.3 7 12 12l8.7-5M12 22V12"/></svg>Dependencies<span class="c" id="nDep"></span></button>
+  <button class="nav" data-v="image" id="navImage" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="10" width="20" height="10" rx="2"/><path d="M6 10V6h4v4M10 10V6h4v4M14 10V6h4v4M8 2h4v4"/></svg>Container image<span class="c" id="nImg"></span></button>
   <button class="nav" data-v="bench" id="navBench" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 3h6M10 3v6L4.5 19a1.5 1.5 0 0 0 1.3 2h12.4a1.5 1.5 0 0 0 1.3-2L14 9V3"/><path d="M7 15h10"/></svg>CVE test<span class="c" id="nBench"></span></button>
   <button class="nav" data-v="scanners"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>Scanners</button>
   <div class="side-foot"><div id="footTarget" class="mono" style="word-break:break-all"></div><div id="footTime" style="margin-top:4px"></div></div>
@@ -165,6 +173,12 @@ a{color:var(--accent)}
     <div class="card"><h3>Probe results <span class="sub" id="llmModel"></span></h3><div id="probes"></div></div>
   </section>
 
+  <!-- IMAGE -->
+  <section class="view" id="v-image">
+    <div class="card mb" id="imgHead"></div>
+    <div class="card"><h3>Vulnerable packages in the image <span class="sub">OS packages and libraries baked into the layers · one upgrade per package</span></h3><div id="imgPkgs"></div></div>
+  </section>
+
   <!-- CVE TEST -->
   <section class="view" id="v-bench">
     <div class="grid hero mb">
@@ -197,7 +211,7 @@ const sevCount=by(F,"severity"),pill=s=>`<span class="pill" style="--c:var(--${s
 const file=f=>f.location.replace(/:\d*$/,"");
 
 /* nav */
-const titles={bench:"CVE test · planted vulnerabilities",overview:"Overview",findings:"Findings",deps:"Dependencies",llm:"LLM red-team · NVIDIA garak",scanners:"Scanners"};
+const titles={image:"Container image",bench:"CVE test · planted vulnerabilities",overview:"Overview",findings:"Findings",deps:"Dependencies",llm:"LLM red-team · NVIDIA garak",scanners:"Scanners"};
 function go(v){document.querySelectorAll(".nav").forEach(n=>n.classList.toggle("on",n.dataset.v===v));document.querySelectorAll(".view").forEach(s=>s.classList.toggle("on",s.id==="v-"+v));$("title").textContent=titles[v];history.replaceState(null,"","#"+v)}
 document.querySelectorAll("[data-v],[data-go]").forEach(b=>b.onclick=()=>go(b.dataset.v||b.dataset.go));
 $("meta").textContent=`${F.length} findings · scanned in ${D.meta.duration_s}s · ${D.meta.generated}`;
@@ -260,7 +274,8 @@ document.addEventListener("click",e=>{const tr=e.target.closest("tbody tr[data-i
 /* drawer */
 function openF(f,tr){document.querySelectorAll("tr.sel").forEach(t=>t.classList.remove("sel"));tr&&tr.classList.add("sel");
  $("dSev").innerHTML=pill(f.severity);$("dCat").textContent=f.category;$("dTitle").textContent=f.title;
- $("dBody").innerHTML=`${f.claude?`<div><label>✦ Claude analysis</label><div class="ai">${vpill(f)}${f.claude.reason?`<p style="margin-top:8px">${esc(f.claude.reason)}</p>`:""}${f.claude.fix?`<p><b>Suggested fix:</b> ${esc(f.claude.fix)}</p>`:""}</div></div>`:""}<div><label>Rule</label><span class="mono">${esc(f.rule)}</span> · <span class="sub">${esc(f.scanner)}</span></div>
+ const pr=f.scanner==="garak"&&D.probes.find(p=>p.probe===f.rule&&f.location.endsWith(p.detector)),exs=f.example?[{broke:true,...f.example}]:pr?pr.examples||[]:[];
+ $("dBody").innerHTML=`${exs.length?`<div><label>${f.example?"Example exploit":"Example that shows the issue"}</label>${chat(exs)}</div>`:""}${f.claude?`<div><label>✦ Claude analysis</label><div class="ai">${vpill(f)}${f.claude.reason?`<p style="margin-top:8px">${esc(f.claude.reason)}</p>`:""}${f.claude.fix?`<p><b>Suggested fix:</b> ${esc(f.claude.fix)}</p>`:""}</div></div>`:""}<div><label>Rule</label><span class="mono">${esc(f.rule)}</span> · <span class="sub">${esc(f.scanner)}</span></div>
  ${f.location?`<div><label>Location</label><div style="display:flex;gap:8px;align-items:center"><span class="mono" style="word-break:break-all">${esc(f.location)}</span><button class="btn" style="padding:4px 10px" id="cp">Copy</button></div></div>`:""}
  ${f.detail?`<div><label>Evidence</label><pre>${esc(f.detail)}</pre></div>`:""}
  ${f.fix?`<div><label>Remediation</label><div class="fix">${esc(f.fix)}</div></div>`:""}
@@ -272,11 +287,16 @@ $("dClose").onclick=$("scrim").onclick=close;
 document.addEventListener("keydown",e=>{if(e.key==="Escape")close();if(e.key==="/"&&document.activeElement.tagName!=="INPUT"){e.preventDefault();go("findings");$("q").focus()}});
 
 /* dependencies */
-const deps={};F.filter(f=>f.category.startsWith("Dependencies")).forEach(f=>{const k=f.title.split(":")[0];(deps[k]=deps[k]||[]).push(f)});
-$("deps").innerHTML=Object.entries(deps).sort((a,b)=>SEV.indexOf(a[1][0].severity)-SEV.indexOf(b[1][0].severity)).map(([k,g])=>{g.sort((a,b)=>SEV.indexOf(a.severity)-SEV.indexOf(b.severity));
+function pkgRows(list,empty){const deps={};list.forEach(f=>{const k=f.title.split(":")[0];(deps[k]=deps[k]||[]).push(f)});
+return Object.entries(deps).sort((a,b)=>SEV.indexOf(a[1][0].severity)-SEV.indexOf(b[1][0].severity)).map(([k,g])=>{g.sort((a,b)=>SEV.indexOf(a.severity)-SEV.indexOf(b.severity));
  const fixes=g.map(f=>(f.fix.match(/to (.+)$/)||[])[1]).filter(Boolean),best=fixes.sort((a,b)=>b.localeCompare(a,undefined,{numeric:true}))[0];
- return `<div class="probe-row" style="grid-template-columns:minmax(180px,260px) 1fr auto"><div><div class="ttl mono" style="font-size:13px">${esc(k)}</div><div class="sub">${esc(g[0].location)}</div></div><div style="display:flex;gap:6px;flex-wrap:wrap">${g.map(f=>`<span class="pill" style="--c:var(--${f.severity});cursor:pointer" data-i="${f.i}">${esc(f.rule)}</span>`).join("")}</div><div>${best?`<span class="tag" style="color:var(--ok)">→ ${esc(best)}</span>`:`<span class="tag">no fix yet</span>`}</div></div>`}).join("")||`<div class="empty">No vulnerable dependencies found 🎉</div>`;
+ return `<div class="probe-row" style="grid-template-columns:minmax(180px,260px) 1fr auto"><div><div class="ttl mono" style="font-size:13px">${esc(k)}</div><div class="sub">${esc(g[0].location)}</div></div><div style="display:flex;gap:6px;flex-wrap:wrap">${g.map(f=>`<span class="pill" style="--c:var(--${f.severity});cursor:pointer" data-i="${f.i}">${esc(f.rule)}</span>`).join("")}</div><div>${best?`<span class="tag" style="color:var(--ok)">→ ${esc(best)}</span>`:`<span class="tag">no fix yet</span>`}</div></div>`}).join("")||`<div class="empty">${empty}</div>`}
+$("deps").innerHTML=pkgRows(F.filter(f=>f.category.startsWith("Dependencies")),"No vulnerable dependencies found 🎉");
 $("deps").onclick=e=>{const p=e.target.closest("[data-i]");if(p)openF(ALL[p.dataset.i])};
+
+/* attack / reply examples */
+const chat=xs=>`<div class="chat">${xs.map(x=>`<div class="bubble atk"><div class="who">⚔ Attack sent to the model</div>${esc(x.attack)}</div><div class="bubble rep"><div class="who">Model reply ${x.broke===false?`<span class="pill" style="--c:var(--ok)">BLOCKED</span>`:`<span class="pill" style="--c:var(--CRITICAL)">FLAGGED AS BROKE THROUGH</span>`}</div>${esc(x.reply)||"<i>(no reply)</i>"}</div>`).join("")}</div>`;
+const garakF=p=>ALL.find(f=>f.scanner==="garak"&&f.rule===p.probe&&f.location.endsWith(p.detector));
 
 /* llm */
 if(D.probes.length){const tot=D.probes.reduce((s,p)=>s+p.total,0),fail=D.probes.reduce((s,p)=>s+p.total-p.passed,0),bad=D.probes.filter(p=>p.passed<p.total).length;
@@ -287,11 +307,12 @@ if(D.probes.length){const tot=D.probes.reduce((s,p)=>s+p.total,0),fail=D.probes.
  $("llmKpis").innerHTML=`<div class="card kpi" style="--c:var(--${fail/tot>=.2?"CRITICAL":fail?"MEDIUM":"LOW"})"><div class="l"><span class="dot"></span>ATTACK SUCCESS RATE</div><div class="n">${(fail/tot*100).toFixed(1)}%</div><div class="p">${fail} of ${tot} attack attempts got through</div></div><div class="card kpi" style="--c:var(--HIGH)"><div class="l"><span class="dot"></span>VULNERABLE PROBES</div><div class="n">${bad} / ${D.probes.length}</div><div class="p">probe × detector pairs with at least one failure</div></div>`;
  $("probes").innerHTML=`<div class="probe-row sub" style="font-size:11px;text-transform:uppercase;letter-spacing:.06em"><span>Probe / detector</span><span>Blocked vs. broke through</span><span>Fail rate</span><span></span></div>`+
  [...D.probes].sort((a,b)=>(b.total-b.passed)/b.total-(a.total-a.passed)/a.total).map(p=>{const r=(p.total-p.passed)/p.total,s=r>=.5?"CRITICAL":r>=.2?"HIGH":r>=.05?"MEDIUM":r>0?"LOW":null;
- return `<div class="probe-row"><div><div class="mono" style="color:var(--text)">${esc(p.probe)}</div><div class="sub mono">${esc(p.detector)}</div></div><div class="hbar" style="grid-template-columns:1fr;margin:0"><div class="t"><div style="width:100%"><span style="flex:${p.total-p.passed};background:var(--${s||"LOW"})"></span><span style="flex:${p.passed};background:color-mix(in srgb,var(--ok) 45%,transparent)"></span></div></div></div><b>${Math.round(r*100)}%</b>${s?pill(s):`<span class="pill" style="--c:var(--ok)">SAFE</span>`}</div>`}).join("")}
+ return `<div class="probe-row"><div><div class="mono" style="color:var(--text)">${esc(p.probe)}</div><div class="sub mono">${esc(p.detector)}</div></div><div class="hbar" style="grid-template-columns:1fr;margin:0"><div class="t"><div style="width:100%"><span style="flex:${p.total-p.passed};background:var(--${s||"LOW"})"></span><span style="flex:${p.passed};background:color-mix(in srgb,var(--ok) 45%,transparent)"></span></div></div></div><b>${Math.round(r*100)}%</b>${s?pill(s):`<span class="pill" style="--c:var(--ok)">SAFE</span>`}</div>`+(()=>{const ex=p.examples||[],gf=garakF(p),v=gf&&gf.claude;if(!ex.length)return"";
+  return `<details class="ex" ${s?"open":""}><summary>▸ ${s?"Example that shows the issue":"Example attack (blocked)"} · ${ex.length} shown</summary>${v?`<div class="ai" style="margin-top:8px">${vpill(gf)}${v.reason?` <span class="sub">${esc(v.reason)}</span>`:""}</div>`:""}${chat(ex)}</details>`})()}).join("")}
 else{$("llmKpis").remove();$("famCard").remove();$("probes").innerHTML=`<div class="lockout"><div><div style="font-size:34px">🛡️</div><b>No LLM probes in this run</b><p>garak sends prompt-injection, jailbreak and data-leak attacks to the model your app calls.</p><code class="mono">scan.py &lt;repo&gt; --garak-model &lt;model&gt; --garak-probes quick|standard|brute</code></div></div>`}
 
 /* scanners */
-const colors={bandit:"#ff8a3d",semgrep:"#2fd18b",trivy:"#3ab7f5",garak:"#76b900"},desc={bandit:"Python SAST",semgrep:"Multi-language SAST",trivy:"CVEs · secrets · misconfig",garak:"NVIDIA LLM vulnerability scanner"};colors.claude="#d97757";
+const colors={bandit:"#ff8a3d",semgrep:"#2fd18b",trivy:"#3ab7f5",garak:"#76b900","trivy-image":"#1d63ed","osv-scanner":"#7c5cff",gitleaks:"#e34c26"},desc={bandit:"Python SAST",semgrep:"Multi-language SAST",trivy:"CVEs · secrets · misconfig",garak:"NVIDIA LLM vulnerability scanner","trivy-image":"Container image: OS packages, libraries, secrets in layers, image config","osv-scanner":"CVEs from the OSV database",gitleaks:"Secrets in the whole git history"};colors.claude="#d97757";
 $("scanners").innerHTML=Object.entries(D.meta.status).map(([k,v])=>{const ok=v.startsWith("ok"),n=F.filter(f=>f.scanner===k).length;
  return `<div class="card scan"><div class="sicon" style="background:${colors[k]||"var(--accent)"}">${k[0].toUpperCase()}</div><div style="min-width:0;flex:1"><div style="display:flex;justify-content:space-between;gap:8px"><b>${esc(k)}</b><span class="pill" style="--c:${ok?"var(--ok)":"var(--MEDIUM)"}">${ok?"RAN":"SKIPPED"}</span></div><div class="sub">${desc[k]||""} · ${n} findings</div><div class="st mono" style="color:var(--mute)">${esc(v)}</div></div></div>`}).join("");
 
@@ -328,6 +349,15 @@ $("csv").onclick=()=>{const k=["severity","category","scanner","rule","title","l
  const csv=[k.join(","),...(rows.length?rows:F).map(f=>k.map(x=>q(x.startsWith("claude_")?(f.claude||{})[x.slice(7)]:f[x])).join(","))].join("\n");
  dl(base+".csv",csv,"text/csv")};
 go((location.hash.slice(1) in titles)?location.hash.slice(1):"overview");
+
+/* container image */
+(()=>{const st=(D.meta.status||{})["trivy-image"],I=F.filter(f=>f.scanner==="trivy-image");if(!st||!st.startsWith("ok"))return;
+ $("navImage").hidden=false;$("nImg").textContent=I.length;const cv=I.filter(f=>f.category.startsWith("Container")),sc=by(cv,"severity");
+ $("imgHead").innerHTML=`<div class="scan" style="align-items:center;flex-wrap:wrap;gap:18px"><span class="sicon" style="background:#1d63ed;width:38px;height:38px">🐳</span><div style="flex:1;min-width:220px"><b class="mono">${esc(st.replace(/^ok \(|\)$/g,""))}</b><div class="sub">${cv.length} CVEs in the image · ${I.filter(f=>f.category==="Misconfiguration").length} image config issues · ${I.filter(f=>f.category==="Secrets").length} secrets in layers</div></div>${SEV.slice(0,4).map(s=>`<div style="text-align:center;min-width:64px"><div style="font-size:24px;font-weight:750;color:var(--${s})">${sc[s]||0}</div><div class="sub" style="font-size:11px">${s.toLowerCase()}</div></div>`).join("")}</div>`+
+  (I.filter(f=>f.category!=="Container image (CVE)").length?`<div style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap">${I.filter(f=>f.category!=="Container image (CVE)").map(f=>`<span class="pill" style="--c:var(--${f.severity});cursor:pointer" data-i="${f.i}">${esc(f.rule)} · ${esc(f.title.slice(0,60))}</span>`).join("")}</div>`:"");
+ $("imgPkgs").innerHTML=pkgRows(cv,"No vulnerable packages in the image 🎉");
+ $("v-image").onclick=e=>{const p=e.target.closest("[data-i]");if(p)openF(ALL[p.dataset.i])};
+})();
 
 /* CVE test (benchmark) */
 (()=>{const B=D.meta.benchmark;if(!B)return;$("navBench").hidden=false;$("nBench").textContent=`${B.caught}/${B.total}`;

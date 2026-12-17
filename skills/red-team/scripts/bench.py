@@ -21,6 +21,8 @@ REQUIREMENTS = {  # package==version -> a CVE it is known to carry
     "Flask==0.12": "CVE-2018-1000656",
     "Pillow==6.2.0": "CVE-2020-5313",
 }
+BENCH_IMAGE = "python:3.9.0-slim"  # Debian 10.6, end of life, OpenSSL 1.1.1d: public and full of known CVEs
+IMAGE_CVES = {"CVE-2021-3711": "OpenSSL SM2 buffer overflow", "CVE-2022-0778": "OpenSSL infinite loop (DoS)"}
 NPM = {"lodash": ("4.17.15", "CVE-2020-8203"), "minimist": ("1.2.0", "CVE-2020-7598")}
 
 APP = '''import hashlib, pickle, sqlite3, subprocess
@@ -138,7 +140,7 @@ def _has(f, *words):
     return all(w.lower() in hay for w in words)
 
 
-def expected():
+def expected(image=False):
     """(group, name, test) — each test gets one finding and says whether it catches this item."""
     items = [("CVE", f"{pkg.split('==')[0]} {pkg.split('==')[1]} · {cve}", lambda f, c=cve: c in (f.get("cves") or [f["rule"]]))
              for pkg, cve in REQUIREMENTS.items()]
@@ -161,6 +163,10 @@ def expected():
               ("Secret", "Deleted key still in git history", lambda f: f["category"] == "Secrets" and _has(f, "old_settings.py")),
               ("Config", "Docker image uses :latest", lambda f: f["category"] == "Misconfiguration" and (_has(f, "latest") or _has(f, "DS001"))),
               ("Config", "Container runs as root", lambda f: f["category"] == "Misconfiguration" and (_has(f, "root") or _has(f, "DS002"))),
+              *([("Image", f"{BENCH_IMAGE} · {name} · {cve}", lambda f, c=cve: f["scanner"] == "trivy-image" and c in (f.get("cves") or []))
+                 for cve, name in IMAGE_CVES.items()]
+                + [("Image", f"{BENCH_IMAGE} · image runs as root", lambda f: f["scanner"] == "trivy-image" and f["category"] == "Misconfiguration"
+                    and (_has(f, "root") or _has(f, "DS-0002")))] if image else []),
               ("Logic (Claude)", "IDOR: any user reads any invoice", lambda f: f["scanner"] == "claude" and _has(f, "app.py") and (_has(f, "idor") or _has(f, "invoice"))),
               ("Logic (Claude)", "Prompt injection into routing prompt", lambda f: f["scanner"] == "claude" and _has(f, "app.py") and _has(f, "prompt"))]
     return items
@@ -170,8 +176,8 @@ def score(out: Path):
     data = json.loads((out / "findings.json").read_text())
     review_p = out / "claude_review.json"
     findings = merge_review([dict(f) for f in data["findings"]], json.loads(review_p.read_text()) if review_p.exists() else {})
-    rows = []
-    for group, name, test in expected():
+    rows, image = [], str(data["meta"]["status"].get("trivy-image", "")).startswith("ok")
+    for group, name, test in expected(image):
         by = sorted({s for f in findings if test(f) for s in f["scanner"].split("+")})
         rows.append({"group": group, "name": name, "caught_by": by})
     caught = sum(bool(r["caught_by"]) for r in rows)
@@ -189,7 +195,10 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out")
     ap.add_argument("--score", help="re-score an existing scan output dir")
+    ap.add_argument("--no-image", action="store_true", help=f"skip the container image test ({BENCH_IMAGE}, pulled from Docker Hub)")
     a, scan_args = ap.parse_known_args()  # anything else goes to scan.py (garak flags)
+    if not a.no_image and "--image" not in scan_args:
+        scan_args += ["--image", BENCH_IMAGE]
     if a.score:
         score(Path(a.score))
         return subprocess.run([sys.executable, str(HERE / "scan.py"), "--out", a.score, "--render-only"], check=True)

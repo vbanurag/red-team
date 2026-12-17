@@ -14,6 +14,7 @@ Claude Code plugin, part of [War Room](https://github.com/vbanurag/war-room). `/
 | Dependencies | trivy + osv-scanner | Known CVEs, merged across both sources, with the one upgrade that fixes each package |
 | Secrets | gitleaks over **the whole git history**, trivy, semgrep | Live keys, and keys you deleted that still sit in old commits |
 | Config | trivy | Docker, Kubernetes and Terraform mistakes |
+| Container image | trivy image | CVEs in the OS packages and libraries inside the image, secrets left in layers, image config. Pulls by name with no Docker daemon, reads a saved tarball, or builds your Dockerfile with docker or podman |
 | LLM | [NVIDIA garak](https://github.com/NVIDIA/garak) | Prompt injection, jailbreaks, encoding tricks, data leaks. Runs against Claude through your local `claude` login, no API key, and can wrap your app's real system prompt |
 | Logic | Claude | Traces untrusted input from every entry point to SQL, shell, files, HTTP and LLM prompts. Finds missing auth, IDOR, SSRF paths and prompt-injection paths that no scanner sees |
 
@@ -27,7 +28,7 @@ Claude Code plugin, part of [War Room](https://github.com/vbanurag/war-room). `/
 - 2 Docker mistakes
 - 2 logic flaws (an IDOR and a prompt-injection path)
 
-The scanners catch 24/26; Claude's review catches the last 2.
+It also scans the public `python:3.9.0-slim` image for two known OpenSSL CVEs and its root user. The scanners catch 27/29; Claude's review catches the last 2.
 
 ![CVE test](docs/screenshots/bench.png)
 
@@ -46,11 +47,11 @@ The scanners catch 24/26; Claude's review catches the last 2.
 Under the hood:
 
 ```bash
-python3 skills/red-team/scripts/scan.py <repo> [--garak-model haiku --garak-probes quick|standard|brute --garak-cap 10 --garak-system app_prompt.txt]
+python3 skills/red-team/scripts/scan.py <repo> [--image my-app:1.4 | --image-tar app.tar | --build-image] [--garak-model haiku --garak-probes quick|standard|brute --garak-cap 10 --garak-system app_prompt.txt]
 python3 skills/red-team/scripts/bench.py [--garak-model haiku --garak-probes quick --garak-cap 5]
 ```
 
-The dashboard has these pages: Overview, LLM · garak, Findings (search, filters, detail drawer), Dependencies, CVE test and Scanners. It has dark and light themes and exports to a self-contained HTML report, JSON or CSV.
+The dashboard has these pages: Overview, LLM · garak (every probe shows real attack/reply pairs, flagged and blocked), Findings (search, filters, a detail drawer with example exploits), Dependencies, Container image, CVE test and Scanners. It has dark and light themes and exports to a self-contained HTML report, JSON or CSV.
 
 ## Install
 
