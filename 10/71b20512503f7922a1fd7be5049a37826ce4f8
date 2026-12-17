@@ -1,0 +1,23 @@
+skills/red-team/SKILL.md
+  s_0e0e2e2becdcad::t_efaecba9b88f14 5,99
+.claude-plugin/plugin.json
+  s_0e0e2e2becdcad::t_efaecba9b88f14 3
+skills/red-team/scripts/scan.py
+  s_0e0e2e2becdcad::t_e92d17b4ec6eac 318-335,345,449-454,478
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "1071b20512503f7922a1fd7be5049a37826ce4f8",
+  "prompts": {},
+  "sessions": {
+    "s_0e0e2e2becdcad": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "1b71991a-41cd-4443-9a15-9d8afaae9539",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "anurag sharma <anurag1.sharma@1mg.com>"
+    }
+  }
+}
