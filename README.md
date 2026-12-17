@@ -2,7 +2,7 @@
 <h1 align="center">Red Team</h1>
 <p align="center"><b>Attack your own code before someone else does.</b></p>
 
-Claude Code plugin, part of [War Room](https://github.com/vbanurag/war-room). `/red-team` throws every method it has at a codebase, checks each hit in context, throws out the false alarms, and explains every real hole in plain words with the fix.
+Claude Code plugin. `/red-team` throws every method it has at a codebase, checks each hit in context, throws out the false alarms, and explains every real hole in plain words with the fix.
 
 ![Overview](docs/screenshots/overview.png)
 
@@ -62,8 +62,8 @@ The dashboard has these pages: Overview, LLM · garak (every probe shows real at
 ## Install
 
 ```
-claude plugin marketplace add vbanurag/war-room
-claude plugin install red-team@war-room
+claude plugin marketplace add vbanurag/red-team
+claude plugin install red-team@red-team
 ```
 
 Scanners (each is optional; a missing one is shown as skipped):
