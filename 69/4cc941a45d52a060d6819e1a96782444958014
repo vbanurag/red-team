@@ -1,0 +1,19 @@
+RELEASE_NOTES.md
+  s_0e0e2e2becdcad::t_d4f4146b5e8b05 1-109
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "694cc941a45d52a060d6819e1a96782444958014",
+  "prompts": {},
+  "sessions": {
+    "s_0e0e2e2becdcad": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "1b71991a-41cd-4443-9a15-9d8afaae9539",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "anurag sharma <anurag1.sharma@1mg.com>"
+    }
+  }
+}
