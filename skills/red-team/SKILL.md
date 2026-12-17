@@ -2,6 +2,7 @@
 name: red-team
 description: Red Team attacks your codebase the way an attacker would and reports every hole in plain words with the fix. It runs two SAST engines (bandit, semgrep), two CVE sources for dependencies (trivy, osv-scanner), secret scans of files and the whole git history (gitleaks, trivy), Docker and IaC misconfig checks, container image scans (trivy image), and NVIDIA garak LLM red-teaming (prompt injection, jailbreaks, data leaks) against Claude through the local claude CLI with no API key. Then Claude traces untrusted input to dangerous code to find what scanners miss (IDOR, missing auth, SSRF, prompt-injection paths), removes false positives, and builds one modern dashboard with real attack examples and a CVE benchmark. Use for /red-team, security scan, red team my code, find vulnerabilities, CVE audit, secret scan, docker image scan, garak, LLM red-team, pentest the code, is this safe to ship.
 license: MIT
+compatibility: 'Needs network access: trivy, osv-scanner and semgrep download vulnerability databases and rules; image scans pull images from registries (Docker Hub, ECR, etc.); garak sends attack prompts to Claude through the local claude CLI. Nothing is uploaded except those prompts. Needs python3 and git; scanners (trivy, semgrep, bandit, gitleaks, osv-scanner, garak) are optional and skipped when missing.'
 ---
 
 # Red Team
@@ -95,7 +96,7 @@ Missing tools are skipped and shown as skipped on the dashboard. Offer the insta
 
 ## CVE benchmark: prove the scanners work
 
-`bench.py` builds a deliberately vulnerable project in a temp folder (it never touches the repo): 7 Python and 2 npm packages with known CVEs, 9 classic code bugs, an AWS key, a GitHub token, an SSH key, a Stripe key deleted but still in git history, two Docker misconfigs, and two logic flaws only a review can find (an IDOR and a prompt-injection path). It also scans the public `python:3.9.0-slim` image (Debian 10, end of life) for two known OpenSSL CVEs and its root user (`--no-image` to skip). It scores which scanner caught what.
+`bench.py` ships with the plugin on GitHub (github.com/vbanurag/red-team), not with the SkillHub upload, because it contains a deliberately vulnerable test app. If `$RT/bench.py` is missing, say so and point to the repo. It builds a deliberately vulnerable project in a temp folder (it never touches the repo): 7 Python and 2 npm packages with known CVEs, 9 classic code bugs, an AWS key, a GitHub token, an SSH key, a Stripe key deleted but still in git history, two Docker misconfigs, and two logic flaws only a review can find (an IDOR and a prompt-injection path). It also scans the public `python:3.9.0-slim` image (Debian 10, end of life) for two known OpenSSL CVEs and its root user (`--no-image` to skip). It scores which scanner caught what.
 
 ```bash
 python3 $RT/bench.py                                # all scanners, no LLM

@@ -315,6 +315,24 @@ def garak_python():
     return None
 
 
+# What garak (and the claude CLI it calls) needs: basics, proxy/CA settings, Claude's own login and config.
+GARAK_ENV = {"PATH", "HOME", "USER", "LOGNAME", "SHELL", "LANG", "LC_ALL", "TMPDIR", "TERM",
+             "SSL_CERT_FILE", "SSL_CERT_DIR", "REQUESTS_CA_BUNDLE", "NODE_EXTRA_CA_CERTS",
+             "HTTP_PROXY", "HTTPS_PROXY", "NO_PROXY", "http_proxy", "https_proxy", "no_proxy"}
+GARAK_ENV_PREFIXES = ("CLAUDE_", "ANTHROPIC_", "XDG_")
+
+
+def garak_env(args):
+    """Least-privilege environment for garak: never hand it every token in the shell."""
+    env = {k: v for k, v in os.environ.items() if k in GARAK_ENV or k.startswith(GARAK_ENV_PREFIXES)}
+    if args.garak_type.startswith("openai") and "OPENAI_API_KEY" in os.environ:
+        env["OPENAI_API_KEY"] = os.environ["OPENAI_API_KEY"]
+    for name in args.garak_env or []:  # other providers: name the key variable explicitly
+        if name in os.environ:
+            env[name] = os.environ[name]
+    return env
+
+
 def scan_garak(args, status, out):
     report = args.garak_report
     if not report and args.garak_model:
@@ -324,7 +342,7 @@ def scan_garak(args, status, out):
             return [], []
         prefix = f"secscan-{int(time.time())}"
         probes = GARAK_PRESETS.get(args.garak_probes, args.garak_probes)
-        env = dict(os.environ)
+        env = garak_env(args)
         if args.garak_type == "claude":  # Claude via the local claude CLI: no OpenAI key needed
             if not shutil.which("claude"):
                 status["garak"] = "claude CLI not found on PATH"
@@ -428,8 +446,12 @@ def selftest():
     gl = parse_gitleaks([{"RuleID": "aws-access-token", "File": "gone.py", "StartLine": 2, "Commit": "abcdef123"}], "/nonexistent")
     assert gl[0]["severity"] == "CRITICAL" and "history" in gl[0]["title"]
     bm = parse_bandit({"results": [{"issue_severity": "LOW", "test_id": "B105", "issue_text": "pw", "filename": "/r/s.py",
-                                    "line_number": 1, "code": '1 KEY = "AKIAREALLOOKINGKEY12"'}]}, "/r")
-    assert "AKIAREAL" not in bm[0]["detail"] and 'KEY = "AK********"' in bm[0]["detail"]
+                                    "line_number": 1, "code": '1 DB_PASSWORD = "correct-horse-battery"'}]}, "/r")
+    assert "horse" not in bm[0]["detail"] and 'DB_PASSWORD = "co********"' in bm[0]["detail"]
+    import types
+    os.environ["RT_SELFTEST_TOKEN"] = "x"
+    ge = garak_env(types.SimpleNamespace(garak_type="claude", garak_env=None))
+    assert "RT_SELFTEST_TOKEN" not in ge and "PATH" in ge
     ti = parse_trivy({"Results": [{"Target": "debian 10", "Vulnerabilities": [
         {"VulnerabilityID": "CVE-2021-3711", "PkgName": "libssl1.1", "InstalledVersion": "1.1.1d", "FixedVersion": "1.1.1k", "Severity": "CRITICAL"}]}]},
         image="python:3.9.0-slim")
@@ -453,6 +475,7 @@ def main():
     ap.add_argument("--garak-system", help="claude target only: system prompt file (e.g. your app's prompt) to test prompt + model")
     ap.add_argument("--garak-options", help="JSON for garak --generator_options, e.g. a custom endpoint uri")
     ap.add_argument("--garak-report")
+    ap.add_argument("--garak-env", action="append", help="pass this environment variable to garak (e.g. a provider's API key); repeatable")
     ap.add_argument("--image", help="container image to scan, e.g. python:3.12-slim or my-registry/app:tag (pulled without a daemon)")
     ap.add_argument("--image-tar", help="scan an image saved with docker/podman save")
     ap.add_argument("--build-image", action="store_true", help="build the repo's Dockerfile with docker or podman, then scan it")
