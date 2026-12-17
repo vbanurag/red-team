@@ -1,0 +1,51 @@
+README.md
+  s_0e0e2e2becdcad::t_886979206ebddb 1-73
+.gitignore
+  s_0e0e2e2becdcad::t_6419c5aebc090b 1-3
+skills/red-team/assets/dashboard.html
+  s_0e0e2e2becdcad::t_f7518c040a14cc 217-218
+  s_0e0e2e2becdcad::t_6419c5aebc090b 1-5,7,9-12,14-18,20,22-30,32-106,108-111,113-166,176-198,200-216,219-329,343-345
+  s_0e0e2e2becdcad::t_da9e8beacdc4f5 334
+  s_0e0e2e2becdcad::t_1a3c8627dc251c 6,8,13,19,21,31,107,112,167-175,199,330-333,335-342
+LICENSE
+  s_0e0e2e2becdcad::t_6419c5aebc090b 1-21
+skills/red-team/SKILL.md
+  s_0e0e2e2becdcad::t_3e3c103e5f1ee1 1-123
+skills/red-team/scripts/bench.py
+  s_0e0e2e2becdcad::t_756761e10542de 1-4,6-15,17-131,136-145,157-191,193-199,201-207
+  s_0e0e2e2becdcad::t_b3f4f5ad01c59f 5,192,200
+  s_0e0e2e2becdcad::t_7193771d51a496 16
+  s_0e0e2e2becdcad::t_d8d66aedef11cf 132-135,146-155
+  s_0e0e2e2becdcad::t_d1f74b4954b577 156
+skills/red-team/scripts/claude_target.py
+  s_0e0e2e2becdcad::t_6419c5aebc090b 1-34
+skills/red-team/scripts/scan.py
+  s_0e0e2e2becdcad::t_7193771d51a496 334-336
+  s_0e0e2e2becdcad::t_6419c5aebc090b 1,8,10-17,19,21,23-24,33-43,53-55,57-60,63,65-75,78-85,143-196,199-210,248-333,337-364,379-407,410-423
+  s_0e0e2e2becdcad::t_6259aa280edca2 61-62
+  s_0e0e2e2becdcad::t_d8d66aedef11cf 216-229
+  s_0e0e2e2becdcad::t_ba6a2a0cf60f64 2-7,9,18,20,22,25-32,76-77,86-142,197-198,211-215,230-247,365-375,408-409
+  s_0e0e2e2becdcad::t_8ddb346cc8d9c9 44-52,56,64,376-378
+.claude-plugin/marketplace.json
+  s_0e0e2e2becdcad::t_4fde495e064a86 1-9
+.claude-plugin/plugin.json
+  s_0e0e2e2becdcad::t_061aaa7d48316b 1-10
+docs/brand/logo.svg
+  s_0e0e2e2becdcad::t_00048885a70939 1-10
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "1c3eecdad6b403dcd2e083943ca1191fe2381a69",
+  "prompts": {},
+  "sessions": {
+    "s_0e0e2e2becdcad": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "1b71991a-41cd-4443-9a15-9d8afaae9539",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "anurag sharma <anurag1.sharma@1mg.com>"
+    }
+  }
+}
